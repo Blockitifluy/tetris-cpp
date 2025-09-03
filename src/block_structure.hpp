@@ -2,145 +2,277 @@
 #include "tile.hpp"
 #include <fstream>
 #include <iostream>
+#include <string>
 #include <string.h>
+#include "keyvaluepair.hpp"
 
 #define BSMAXSIZE 1025
 #define BSLINESIZE 256
+#define BSWORDSIZE 256
 
 typedef enum
 {
-    attribute,
-    data,
-    data_marker
+	attribute,
+	data,
+	data_marker
 } bslinedef;
 
 struct block_structure
 {
 private:
-    v2D ContainedSize;
-    bool *TilesBoxes;
+	v2D ContainedSize;
+	bool *TilesBoxes;
 
-    static void OnLineComplete(char *b, bool *readingData, int len);
+	static void onlinecomplete(char *b, bool *readingData, int len, block_structure *bs);
+	void changepropetry(keyvaluepair *pair);
 
 public:
-    float R;
-    float G;
-    float B;
+	float R;
+	float G;
+	float B;
 
-    tile **ToTiles()
-    {
-        int area = ContainedSize.X * ContainedSize.Y;
-        tile **tiles = static_cast<tile **>(malloc(sizeof(tile[ContainedSize.X][ContainedSize.Y])));
+	char *Name;
 
-        for (int i = 0; i < area; i++)
-        {
-            bool filled = TilesBoxes[i];
+	tile **ToTiles()
+	{
+		int area = ContainedSize.X * ContainedSize.Y;
+		tile **tiles = static_cast<tile **>(malloc(sizeof(tile[ContainedSize.X][ContainedSize.Y])));
 
-            if (filled)
-            {
-                tile t = tile(R, G, B);
-                tiles[i] = &t;
-            }
-            else
-            {
-                tiles[i] = nullptr;
-            }
-        }
+		for (int i = 0; i < area; i++)
+		{
+			bool filled = TilesBoxes[i];
 
-        return tiles;
-    }
+			if (filled)
+			{
+				tile t = tile(R, G, B);
+				tiles[i] = &t;
+			}
+			else
+			{
+				tiles[i] = nullptr;
+			}
+		}
 
-    v2D GetContainedSize()
-    {
-        return this->ContainedSize;
-    }
+		return tiles;
+	}
 
-    static void LoadFromPath(char *path);
-    static bslinedef GetLineType(char *line, int len);
+	v2D GetContainedSize()
+	{
+		return this->ContainedSize;
+	}
 
-    block_structure(v2D size, bool *tile_boxes)
-    {
-        ContainedSize = size;
-        TilesBoxes = tile_boxes;
-    }
+	void resize(v2D to)
+	{
+		int area = to.X * to.Y;
+		ContainedSize = to;
+		TilesBoxes = static_cast<bool *>(realloc(TilesBoxes, sizeof(bool) * area));
+	}
 
-    ~block_structure()
-    {
-        free(this->TilesBoxes);
-    }
+	static void LoadFromPath(char *path);
+	static bslinedef GetLineType(char *line, int len);
+
+	block_structure(v2D size, bool *tile_boxes, char *name)
+	{
+		ContainedSize = size;
+		TilesBoxes = tile_boxes;
+
+		strcpy(Name, name);
+	}
+
+	block_structure()
+	{
+		ContainedSize = v2D(1, 1);
+		TilesBoxes = static_cast<bool *>(malloc(sizeof(bool)));
+
+		char s[] = "structure";
+		Name = s;
+	}
+
+	~block_structure()
+	{
+		free(this->TilesBoxes);
+	}
 };
 
-void block_structure::OnLineComplete(char *b, bool *readingData, int len)
+keyvaluepair ParseBlockAttribute(char *line, int len)
 {
-    bslinedef linedef = GetLineType(b, len);
-    printf("line %s, type: %d\n", b, linedef);
+	bool preEqual = false;
 
-    switch (linedef)
-    {
-    case bslinedef::data_marker:
-        *readingData = true;
-        break;
-    }
+	char *key = static_cast<char *>(malloc(sizeof(char) * BSWORDSIZE));
+	int keyLen = 1;
+
+	char *value = static_cast<char *>(malloc(sizeof(char) * BSWORDSIZE));
+	int valueLen = 1;
+
+	for (int i = 1; i < len - 1; i++) // loop excludes square brackets
+	{
+		char c = line[i];
+		if (c == '=')
+		{
+			preEqual = true;
+			continue;
+		}
+
+		if (!preEqual)
+		{
+			key[keyLen - 1] = c;
+			keyLen++;
+		}
+		else
+		{
+			if (c == '"')
+			{
+				continue;
+			}
+			value[valueLen - 1] = c;
+			valueLen++;
+		}
+	}
+
+	key = static_cast<char *>(realloc(key, sizeof(char) * keyLen + 1));
+	key[keyLen] = '\0';
+	value = static_cast<char *>(realloc(value, sizeof(char) * valueLen + 1));
+	value[valueLen] = '\0';
+
+	keyvaluepair pair(key, value);
+
+	return pair;
+}
+
+void block_structure::changepropetry(keyvaluepair *pair)
+{
+	if (strcmp(pair->Key, "size") == 0)
+	{
+		const char *del = " ";
+		char *firstS = strtok(pair->Value, del),
+			 *secondS = strtok(nullptr, del);
+		int x = atoi(firstS),
+			y = atoi(secondS);
+
+		v2D size(x, y);
+		resize(size);
+		return;
+	}
+
+	if (strcmp(pair->Key, "color") == 0)
+	{
+		const char *del = " , ";
+		char *first = strtok(pair->Value, del),
+			 *second = strtok(nullptr, del),
+			 *third = strtok(nullptr, del);
+
+		R = (float)atof(first) / 255,
+		B = (float)atof(second) / 255,
+		G = (float)atof(third) / 255;
+		return;
+	}
+
+	if (strcmp(pair->Key, "name") == 0)
+	{
+		Name = pair->Value;
+		return;
+	}
+}
+
+void block_structure::onlinecomplete(char *b, bool *readingData, int len, block_structure *bs)
+{
+	bslinedef linedef = GetLineType(b, len);
+	printf("line %s, type: %d\n", b, linedef);
+
+	switch (linedef)
+	{
+	case bslinedef::data_marker:
+	{
+		*readingData = true;
+		break;
+	}
+	case bslinedef::attribute:
+	{
+		if (*readingData)
+		{
+			break;
+		}
+
+		keyvaluepair pair = ParseBlockAttribute(b, len);
+
+		bs->changepropetry(&pair);
+
+		break;
+	}
+	case bslinedef::data:
+	{
+		// Do something
+		break;
+	}
+	default:
+	{
+		printf("Undefined line");
+		exit(2);
+		break;
+	}
+	}
 }
 
 bslinedef block_structure::GetLineType(char *line, int len)
 {
-    if (strcmp(line, "DATA:") == 0)
-    {
-        return bslinedef::data_marker;
-    }
+	if (strcmp(line, "DATA:") == 0)
+	{
+		return bslinedef::data_marker;
+	}
 
-    int hasBrackets = line[0] == '[' && line[len - 1] == ']';
-    if (hasBrackets)
-    {
-        return bslinedef::attribute;
-    }
+	int hasBrackets = line[0] == '[' && line[len - 1] == ']';
+	if (hasBrackets)
+	{
+		return bslinedef::attribute;
+	}
 
-    return bslinedef::data;
+	return bslinedef::data;
 }
 
 void block_structure::LoadFromPath(char *path)
 {
-    using namespace std;
+	using namespace std;
 
-    ifstream f(path);
+	ifstream f(path);
 
-    if (!f.is_open())
-    {
-        cerr << "Error opening file " << path << "\n";
-        exit(1);
-    }
+	if (!f.is_open())
+	{
+		cerr << "Error opening file " << path << "\n";
+		exit(1);
+	}
 
-    char b[BSMAXSIZE];
-    f.read(b, BSMAXSIZE - 1);
-    b[BSMAXSIZE] = '\0'; // NULL TERMINATOR
+	char b[BSMAXSIZE];
+	f.read(b, BSMAXSIZE - 1);
+	b[BSMAXSIZE] = '\0'; // NULL TERMINATOR
 
-    bool readingData = false;
-    char lineBuffer[BSLINESIZE] = {0};
-    int pos = 0;
-    int i = 0;
+	bool readingData = false;
+	char lineBuffer[BSLINESIZE] = {0};
+	int pos = 0,
+		i = 0;
 
-    bool *pRD = &readingData;
+	bool *pRD = &readingData;
 
-    while (b[pos] != '\0')
-    {
-        char c = b[pos];
+	block_structure s;
 
-        if (c != '\n')
-        {
-            lineBuffer[i] = c;
-            i++;
-        }
-        else
-        {
-            OnLineComplete(lineBuffer, pRD, i);
+	while (b[pos] != '\0')
+	{
+		char c = b[pos];
 
-            fill_n(lineBuffer, BSLINESIZE, 0);
-            i = 0;
-        }
+		if (c != '\n')
+		{
+			lineBuffer[i] = c;
+			i++;
+		}
+		else
+		{
+			onlinecomplete(lineBuffer, pRD, i, &s);
 
-        pos++;
-    };
+			fill_n(lineBuffer, BSLINESIZE, 0);
+			i = 0;
+		}
 
-    f.close();
+		pos++;
+	};
+
+	f.close();
 }
