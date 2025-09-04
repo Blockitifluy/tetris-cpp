@@ -62,14 +62,28 @@ public:
 		return this->ContainedSize;
 	}
 
+	void setfilled(int i, bool full)
+	{
+		TilesBoxes[i] = full;
+	}
+
+	bool isfilled(int i)
+	{
+		return TilesBoxes[i];
+	}
+
 	void resize(v2D to)
 	{
 		int area = to.X * to.Y;
 		ContainedSize = to;
 		TilesBoxes = static_cast<bool *>(realloc(TilesBoxes, sizeof(bool) * area));
 	}
+	v2D getsize()
+	{
+		return ContainedSize;
+	}
 
-	static void loadfrompath(char *path);
+	static block_structure LoadFromPath(char *path);
 	static bslinedef getlinetype(char *line, int len);
 
 	block_structure(v2D size, bool *tile_boxes, char *name)
@@ -229,7 +243,7 @@ bslinedef block_structure::getlinetype(char *line, int len)
 	return bslinedef::data;
 }
 
-void block_structure::loadfrompath(char *path)
+block_structure block_structure::LoadFromPath(char *path)
 {
 	using namespace std;
 
@@ -253,7 +267,6 @@ void block_structure::loadfrompath(char *path)
 	bool *pRD = &readingData;
 
 	block_structure bs;
-	char tileB[BSDATASIZE];
 	int tilePos = 0;
 
 	while (b[pos] != '\0')
@@ -263,45 +276,27 @@ void block_structure::loadfrompath(char *path)
 		if (c != '\n')
 		{
 			lineBuffer[i] = c;
+
+			bool isNumber = c == '0' || c == '1';
+			if (isNumber && readingData)
+			{
+				bs.setfilled(tilePos, c == '1');
+				tilePos++;
+			}
+
 			i++;
 		}
 		else
 		{
-			bslinedef type = onlinecomplete(lineBuffer, pRD, i, &bs);
-			bool isValidData = c == '0' || c == '1';
-			if (type == bslinedef::data)
-			{
-				int len = strlen(lineBuffer);
-				for (int j = 0; j < len; j++)
-				{
-					tileB[tilePos + j] = lineBuffer[j];
-				}
-				tilePos += len;
-			}
-
+			onlinecomplete(lineBuffer, pRD, i, &bs);
 			fill_n(lineBuffer, BSLINESIZE, 0);
 			i = 0;
 		}
 
 		pos++;
 	}
-	tileB[tilePos] = '\0';
-	printf("data buffer: %s\n", tileB);
-
-	int tI = 0;
-	while (tileB[tI] != '\0') // TODO - Combine with first while loop
-	{
-		char c = tileB[tI];
-		bool isNumber = c == '0' || c == '1';
-
-		if (isNumber)
-		{
-			bool isFull = c == '1';
-			bs.TilesBoxes[tI] = isFull;
-		}
-
-		tI++;
-	}
 
 	f.close();
+
+	return bs;
 }
