@@ -9,7 +9,7 @@ int main()
     board board;
 
     char path[] = "structures/square.srct";
-    block_structure::LoadFromPath(path);
+    block_structure::loadfrompath(path);
 
     return 0;
 }

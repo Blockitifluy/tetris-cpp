@@ -8,7 +8,8 @@
 
 #define BSMAXSIZE 1025
 #define BSLINESIZE 256
-#define BSWORDSIZE 256
+#define BSWORDSIZE 128
+#define BSDATASIZE 128
 
 typedef enum
 {
@@ -23,7 +24,7 @@ private:
 	v2D ContainedSize;
 	bool *TilesBoxes;
 
-	static void onlinecomplete(char *b, bool *readingData, int len, block_structure *bs);
+	static bslinedef onlinecomplete(char *b, bool *readingData, int len, block_structure *bs);
 	void changepropetry(keyvaluepair *pair);
 
 public:
@@ -68,8 +69,8 @@ public:
 		TilesBoxes = static_cast<bool *>(realloc(TilesBoxes, sizeof(bool) * area));
 	}
 
-	static void LoadFromPath(char *path);
-	static bslinedef GetLineType(char *line, int len);
+	static void loadfrompath(char *path);
+	static bslinedef getlinetype(char *line, int len);
 
 	block_structure(v2D size, bool *tile_boxes, char *name)
 	{
@@ -174,10 +175,9 @@ void block_structure::changepropetry(keyvaluepair *pair)
 	}
 }
 
-void block_structure::onlinecomplete(char *b, bool *readingData, int len, block_structure *bs)
+bslinedef block_structure::onlinecomplete(char *b, bool *readingData, int len, block_structure *bs)
 {
-	bslinedef linedef = GetLineType(b, len);
-	printf("line %s, type: %d\n", b, linedef);
+	bslinedef linedef = getlinetype(b, len);
 
 	switch (linedef)
 	{
@@ -200,10 +200,8 @@ void block_structure::onlinecomplete(char *b, bool *readingData, int len, block_
 		break;
 	}
 	case bslinedef::data:
-	{
-		// Do something
+		// Do later in code
 		break;
-	}
 	default:
 	{
 		printf("Undefined line");
@@ -211,9 +209,11 @@ void block_structure::onlinecomplete(char *b, bool *readingData, int len, block_
 		break;
 	}
 	}
+
+	return linedef;
 }
 
-bslinedef block_structure::GetLineType(char *line, int len)
+bslinedef block_structure::getlinetype(char *line, int len)
 {
 	if (strcmp(line, "DATA:") == 0)
 	{
@@ -229,7 +229,7 @@ bslinedef block_structure::GetLineType(char *line, int len)
 	return bslinedef::data;
 }
 
-void block_structure::LoadFromPath(char *path)
+void block_structure::loadfrompath(char *path)
 {
 	using namespace std;
 
@@ -252,7 +252,9 @@ void block_structure::LoadFromPath(char *path)
 
 	bool *pRD = &readingData;
 
-	block_structure s;
+	block_structure bs;
+	char tileB[BSDATASIZE];
+	int tilePos = 0;
 
 	while (b[pos] != '\0')
 	{
@@ -265,14 +267,41 @@ void block_structure::LoadFromPath(char *path)
 		}
 		else
 		{
-			onlinecomplete(lineBuffer, pRD, i, &s);
+			bslinedef type = onlinecomplete(lineBuffer, pRD, i, &bs);
+			bool isValidData = c == '0' || c == '1';
+			if (type == bslinedef::data)
+			{
+				int len = strlen(lineBuffer);
+				for (int j = 0; j < len; j++)
+				{
+					tileB[tilePos + j] = lineBuffer[j];
+				}
+				tilePos += len;
+			}
 
 			fill_n(lineBuffer, BSLINESIZE, 0);
 			i = 0;
 		}
 
 		pos++;
-	};
+	}
+	tileB[tilePos] = '\0';
+	printf("data buffer: %s\n", tileB);
+
+	int tI = 0;
+	while (tileB[tI] != '\0') // TODO - Combine with first while loop
+	{
+		char c = tileB[tI];
+		bool isNumber = c == '0' || c == '1';
+
+		if (isNumber)
+		{
+			bool isFull = c == '1';
+			bs.TilesBoxes[tI] = isFull;
+		}
+
+		tI++;
+	}
 
 	f.close();
 }
