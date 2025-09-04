@@ -1,3 +1,3 @@
 #!/bin/bash
 
-g++ main.cpp -o main 
+g++ tetris.cpp -o tetris "$@"

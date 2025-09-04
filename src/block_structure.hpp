@@ -62,34 +62,34 @@ public:
 		return this->ContainedSize;
 	}
 
-	void setfilled(int i, bool full)
+	void setFilled(int i, bool full)
 	{
 		TilesBoxes[i] = full;
 	}
 
-	bool isfilled(int i)
+	bool getFilled(int i)
 	{
 		return TilesBoxes[i];
 	}
 
-	void resize(v2D to)
+	void Resize(v2D to)
 	{
 		int area = to.X * to.Y;
 		ContainedSize = to;
 		TilesBoxes = static_cast<bool *>(realloc(TilesBoxes, sizeof(bool) * area));
 	}
-	v2D getsize()
+	v2D getSize()
 	{
 		return ContainedSize;
 	}
 
 	static block_structure LoadFromPath(char *path);
-	static bslinedef getlinetype(char *line, int len);
+	static bslinedef GetLineType(char *line, int len);
 
-	block_structure(v2D size, bool *tile_boxes, char *name)
+	block_structure(v2D size, bool *tileBoxes, char *name)
 	{
 		ContainedSize = size;
-		TilesBoxes = tile_boxes;
+		TilesBoxes = tileBoxes;
 
 		strcpy(Name, name);
 	}
@@ -165,7 +165,7 @@ void block_structure::changepropetry(keyvaluepair *pair)
 			y = atoi(secondS);
 
 		v2D size(x, y);
-		resize(size);
+		Resize(size);
 		return;
 	}
 
@@ -191,7 +191,7 @@ void block_structure::changepropetry(keyvaluepair *pair)
 
 bslinedef block_structure::onlinecomplete(char *b, bool *readingData, int len, block_structure *bs)
 {
-	bslinedef linedef = getlinetype(b, len);
+	bslinedef linedef = GetLineType(b, len);
 
 	switch (linedef)
 	{
@@ -227,7 +227,7 @@ bslinedef block_structure::onlinecomplete(char *b, bool *readingData, int len, b
 	return linedef;
 }
 
-bslinedef block_structure::getlinetype(char *line, int len)
+bslinedef block_structure::GetLineType(char *line, int len)
 {
 	if (strcmp(line, "DATA:") == 0)
 	{
@@ -280,7 +280,7 @@ block_structure block_structure::LoadFromPath(char *path)
 			bool isNumber = c == '0' || c == '1';
 			if (isNumber && readingData)
 			{
-				bs.setfilled(tilePos, c == '1');
+				bs.setFilled(tilePos, c == '1');
 				tilePos++;
 			}
 
