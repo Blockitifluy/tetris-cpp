@@ -24,14 +24,13 @@ private:
 	v2D ContainedSize;
 	bool *TilesBoxes;
 
-	static bslinedef onlinecomplete(char *b, bool *readingData, int len, block_structure *bs);
-	void changepropetry(keyvaluepair *pair);
+	static keyvaluepair ParseBlockAttribute(char *line, int len);
+	static bslinedef OnLineComplete(char *b, bool *readingData, int len, block_structure *bs);
+	void ChangePropetry(keyvaluepair *pair);
 
 public:
-	float R;
-	float G;
-	float B;
-
+	int Color;
+	v2D Position;
 	char *Name;
 
 	tile **ToTiles()
@@ -45,7 +44,7 @@ public:
 
 			if (filled)
 			{
-				tile t = tile(R, G, B);
+				tile t = tile(Color);
 				tiles[i] = &t;
 			}
 			else
@@ -109,7 +108,7 @@ public:
 	}
 };
 
-keyvaluepair ParseBlockAttribute(char *line, int len)
+keyvaluepair block_structure::ParseBlockAttribute(char *line, int len)
 {
 	bool preEqual = false;
 
@@ -154,7 +153,7 @@ keyvaluepair ParseBlockAttribute(char *line, int len)
 	return pair;
 }
 
-void block_structure::changepropetry(keyvaluepair *pair)
+void block_structure::ChangePropetry(keyvaluepair *pair)
 {
 	if (strcmp(pair->Key, "size") == 0)
 	{
@@ -172,13 +171,8 @@ void block_structure::changepropetry(keyvaluepair *pair)
 	if (strcmp(pair->Key, "color") == 0)
 	{
 		const char *del = " , ";
-		char *first = strtok(pair->Value, del),
-			 *second = strtok(nullptr, del),
-			 *third = strtok(nullptr, del);
 
-		R = (float)atof(first) / 255,
-		B = (float)atof(second) / 255,
-		G = (float)atof(third) / 255;
+		Color = (float)atof(pair->Value);
 		return;
 	}
 
@@ -189,7 +183,7 @@ void block_structure::changepropetry(keyvaluepair *pair)
 	}
 }
 
-bslinedef block_structure::onlinecomplete(char *b, bool *readingData, int len, block_structure *bs)
+bslinedef block_structure::OnLineComplete(char *b, bool *readingData, int len, block_structure *bs)
 {
 	bslinedef linedef = GetLineType(b, len);
 
@@ -209,12 +203,11 @@ bslinedef block_structure::onlinecomplete(char *b, bool *readingData, int len, b
 
 		keyvaluepair pair = ParseBlockAttribute(b, len);
 
-		bs->changepropetry(&pair);
+		bs->ChangePropetry(&pair);
 
 		break;
 	}
 	case bslinedef::data:
-		// Do later in code
 		break;
 	default:
 	{
@@ -288,7 +281,7 @@ block_structure block_structure::LoadFromPath(char *path)
 		}
 		else
 		{
-			onlinecomplete(lineBuffer, pRD, i, &bs);
+			OnLineComplete(lineBuffer, pRD, i, &bs);
 			fill_n(lineBuffer, BSLINESIZE, 0);
 			i = 0;
 		}

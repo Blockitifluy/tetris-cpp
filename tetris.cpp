@@ -42,7 +42,7 @@ block_structure *LoadBlockStructures(char *dirPath, int *len)
 
             char *absPath = add_string(dirPath, name);
             block_structure::LoadFromPath(absPath);
-            printf("file: %s\n", absPath);
+            printf("Loading structure file: %s\n", absPath);
         }
         closedir(dr);
     }
@@ -53,12 +53,14 @@ block_structure *LoadBlockStructures(char *dirPath, int *len)
 int main()
 {
     char structureFolder[] = "structures/";
-    std::cout << "Hello Board!\n";
 
     int structsLen;
-    LoadBlockStructures(structureFolder, &structsLen);
+    block_structure *LoadBlockStructures(structureFolder, &structsLen);
 
     board board;
+    char *b = board.MakeTetrisBuffer();
+    printf("%s\n", b);
+    free(b);
 
     char path[] = "structures/square.srct";
     block_structure::LoadFromPath(path);

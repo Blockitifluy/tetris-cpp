@@ -4,18 +4,17 @@
 struct tile
 {
 public:
-    float R;
-    float G;
-    float B;
+    int Color;
 
-    tile(float r, float g, float b)
+    tile(int color)
     {
-        R = r;
-        G = g;
-        B = b;
+        Color = color;
     }
 
-    tile() {}
+    tile()
+    {
+        Color = 1;
+    }
 };
 
 #endif
