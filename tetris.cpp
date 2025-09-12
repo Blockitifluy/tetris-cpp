@@ -55,7 +55,7 @@ int main()
     char structureFolder[] = "structures/";
 
     int structsLen;
-    block_structure *LoadBlockStructures(structureFolder, &structsLen);
+    block_structure *structures = LoadBlockStructures(structureFolder, &structsLen);
 
     board board;
     char *b = board.MakeTetrisBuffer();

@@ -6,6 +6,9 @@
 #include <string.h>
 #include "keyvaluepair.hpp"
 
+#ifndef BS_H
+#define BS_H
+
 #define BSMAXSIZE 1025
 #define BSLINESIZE 256
 #define BSWORDSIZE 128
@@ -293,3 +296,4 @@ block_structure block_structure::LoadFromPath(char *path)
 
 	return bs;
 }
+#endif

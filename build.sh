@@ -6,4 +6,5 @@ if g++ tetris.cpp -o tetris $@; then
 echo "Build Successful"
 else
 echo "Build Failed"
+exit 1
 fi

@@ -1,5 +1,9 @@
 #include "v2D.hpp"
+#include "block_structure.hpp"
 #include "tile.hpp"
+
+#ifndef BOARD_H
+#define BOARD_H
 
 #define TETRISBUFFERSIZE 1024
 #define TETRISWIDTH 8
@@ -10,7 +14,7 @@ class board
 private:
 	v2D _BoardSize;
 
-	block_structure **BoardSet;
+	tile **BoardSet;
 
 public:
 	int GetIndex(v2D at);
@@ -22,9 +26,8 @@ public:
 		return bs;
 	}
 
-	block_structure GetStructures()
-	{
-		}
+	tile *GetTile(v2D at);
+	void AddTile(v2D at, tile t);
 
 	v2D GetBoardSize();
 	char *MakeTetrisBuffer();
@@ -107,3 +110,5 @@ board::~board()
 {
 	free(this->BoardSet);
 }
+
+#endif
