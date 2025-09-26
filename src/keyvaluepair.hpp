@@ -1,6 +1,7 @@
 #ifndef KEYVALUEPAIR_H
 #define KEYVALUEPAIR_H
 
+#include <cstdlib>
 struct keyvaluepair
 {
 public:

@@ -2,9 +2,9 @@
 
 echo "Building tetris with flags: $@"
 
-if g++ tetris.cpp -o tetris $@; then
-echo "Build Successful"
+if g++ src/tetris.cpp -o tetris $@; then
+    echo "Build Successful"
 else
-echo "Build Failed"
-exit 1
+    echo "Build Failed"
+    exit 1
 fi

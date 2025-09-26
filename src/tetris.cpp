@@ -1,9 +1,8 @@
-#include <iostream>
 #include <dirent.h>
 #include <sys/types.h>
 
-#include "src/board.hpp"
-#include "src/block_structure.hpp"
+#include "board.hpp"
+#include "block_structure.hpp"
 
 char *add_string(char *str1, char *str2)
 {
@@ -30,22 +29,24 @@ block_structure *LoadBlockStructures(char *dirPath, int *len)
     dirent *en;
     dr = opendir(dirPath);
 
-    if (dr)
+    if (!dr)
     {
-        while ((en = readdir(dr)) != nullptr)
-        {
-            char *name = en->d_name;
-            if (strcmp(name, ".") == 0 || strcmp(name, "..") == 0)
-            {
-                continue;
-            }
-
-            char *absPath = add_string(dirPath, name);
-            block_structure::LoadFromPath(absPath);
-            printf("Loading structure file: %s\n", absPath);
-        }
-        closedir(dr);
+        return b;
     }
+
+    while ((en = readdir(dr)) != nullptr)
+    {
+        char *name = en->d_name;
+        if (strcmp(name, ".") == 0 || strcmp(name, "..") == 0)
+        {
+            continue;
+        }
+
+        char *absPath = add_string(dirPath, name);
+        block_structure::LoadFromPath(absPath);
+        printf("Loading structure file: %s\n", absPath);
+    }
+    closedir(dr);
 
     return b;
 }

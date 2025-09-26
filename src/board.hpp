@@ -42,12 +42,12 @@ public:
 	~board();
 };
 
-int board::GetIndex(v2D at)
+inline int board::GetIndex(v2D at)
 {
 	return at.X + (at.X * this->_BoardSize.Y);
 }
 
-tile *board::GetTile(v2D at)
+inline tile *board::GetTile(v2D at)
 {
 	int i = GetIndex(at);
 	auto t = BoardSet[i];
@@ -55,18 +55,18 @@ tile *board::GetTile(v2D at)
 	return t;
 }
 
-void board::AddTile(v2D at, tile t)
+inline void board::AddTile(v2D at, tile t)
 {
 	int i = GetIndex(at);
 	BoardSet[i] = &t;
 }
 
-v2D board::GetBoardSize()
+inline v2D board::GetBoardSize()
 {
 	return this->_BoardSize;
 }
 
-char *board::MakeTetrisBuffer()
+inline char *board::MakeTetrisBuffer()
 {
 	char *b = static_cast<char *>(malloc(sizeof(char) * TETRISBUFFERSIZE));
 	int i = 0;
@@ -101,12 +101,12 @@ char *board::MakeTetrisBuffer()
 	return b;
 }
 
-board::board(v2D position)
+inline board::board(v2D position)
 {
 	_BoardSize = position;
 }
 
-board::~board()
+inline board::~board()
 {
 	free(this->BoardSet);
 }

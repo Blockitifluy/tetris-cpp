@@ -2,7 +2,6 @@
 #include "tile.hpp"
 #include <fstream>
 #include <iostream>
-#include <string>
 #include <string.h>
 #include "keyvaluepair.hpp"
 
@@ -32,7 +31,7 @@ private:
 	void ChangePropetry(keyvaluepair *pair);
 
 public:
-	int Color;
+	tile_color Color;
 	v2D Position;
 	char *Name;
 
@@ -111,7 +110,7 @@ public:
 	}
 };
 
-keyvaluepair block_structure::ParseBlockAttribute(char *line, int len)
+inline keyvaluepair block_structure::ParseBlockAttribute(char *line, int len)
 {
 	bool preEqual = false;
 
@@ -156,7 +155,7 @@ keyvaluepair block_structure::ParseBlockAttribute(char *line, int len)
 	return pair;
 }
 
-void block_structure::ChangePropetry(keyvaluepair *pair)
+inline void block_structure::ChangePropetry(keyvaluepair *pair)
 {
 	if (strcmp(pair->Key, "size") == 0)
 	{
@@ -174,8 +173,9 @@ void block_structure::ChangePropetry(keyvaluepair *pair)
 	if (strcmp(pair->Key, "color") == 0)
 	{
 		const char *del = " , ";
+		int value = atoi(pair->Value);
 
-		Color = (float)atof(pair->Value);
+		Color = static_cast<tile_color>(value);
 		return;
 	}
 
@@ -186,7 +186,7 @@ void block_structure::ChangePropetry(keyvaluepair *pair)
 	}
 }
 
-bslinedef block_structure::OnLineComplete(char *b, bool *readingData, int len, block_structure *bs)
+inline bslinedef block_structure::OnLineComplete(char *b, bool *readingData, int len, block_structure *bs)
 {
 	bslinedef linedef = GetLineType(b, len);
 
@@ -223,7 +223,7 @@ bslinedef block_structure::OnLineComplete(char *b, bool *readingData, int len, b
 	return linedef;
 }
 
-bslinedef block_structure::GetLineType(char *line, int len)
+inline bslinedef block_structure::GetLineType(char *line, int len)
 {
 	if (strcmp(line, "DATA:") == 0)
 	{
@@ -239,7 +239,7 @@ bslinedef block_structure::GetLineType(char *line, int len)
 	return bslinedef::data;
 }
 
-block_structure block_structure::LoadFromPath(char *path)
+inline block_structure block_structure::LoadFromPath(char *path)
 {
 	using namespace std;
 
@@ -253,7 +253,7 @@ block_structure block_structure::LoadFromPath(char *path)
 
 	char b[BSMAXSIZE];
 	f.read(b, BSMAXSIZE - 1);
-	b[BSMAXSIZE] = '\0'; // NULL TERMINATOR
+	b[BSMAXSIZE - 1] = '\0'; // NULL TERMINATOR
 
 	bool readingData = false;
 	char lineBuffer[BSLINESIZE] = {0};

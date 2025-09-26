@@ -1,19 +1,26 @@
 #ifndef TILE_H
-
 #define TILE_H
+
+typedef enum
+{
+    DOLLAR,
+    HASHTAG,
+    PERCENT
+} tile_color;
+
 struct tile
 {
 public:
-    int Color;
+    tile_color Color;
 
-    tile(int color)
+    tile(tile_color color)
     {
         Color = color;
     }
 
     tile()
     {
-        Color = 1;
+        Color = tile_color::DOLLAR;
     }
 };
 

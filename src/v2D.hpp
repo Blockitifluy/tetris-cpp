@@ -15,7 +15,7 @@ public:
     }
 };
 
-v2D::v2D(int x, int y)
+inline v2D::v2D(int x, int y)
 {
     X = x;
     Y = y;
