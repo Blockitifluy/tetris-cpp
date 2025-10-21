@@ -20,14 +20,17 @@ char *add_string(char *str1, char *str2) {
   }
 }
 
-block_structure *LoadBlockStructures(char *dirPath, int *len) {
+typedef struct {
+  block_structure *list[32];
+  int len;
+} bs_list;
+
+void LoadBlockStructures(char *dirPath, bs_list *bsList) {
   using namespace std;
-  block_structure *b =
-      static_cast<block_structure *>(malloc(sizeof(block_structure) * 32));
   DIR *dr = opendir(dirPath);
 
   if (!dr) {
-    return b;
+    return;
   }
 
   dirent *en;
@@ -38,21 +41,20 @@ block_structure *LoadBlockStructures(char *dirPath, int *len) {
     }
 
     char *absPath = add_string(dirPath, name);
-    block_structure::LoadFromPath(absPath);
+    auto bs = block_structure::LoadFromPath(absPath);
+    bsList->list[bsList->len] = bs;
+    bsList->len++;
     printf("Loading structure file: %s\n", absPath);
-    *len += 1;
   }
   closedir(dr);
-
-  return b;
 }
 
-block_structure SelectStructure(block_structure *structures, int len) {
+block_structure *SelectStructure(bs_list *structures) {
   srand(time(0));
 
-  int i = rand() % len;
+  int i = rand() % structures->len;
 
-  auto bstruct = structures[i];
+  auto bstruct = structures->list[i];
 
   return bstruct;
 }
@@ -60,17 +62,19 @@ block_structure SelectStructure(block_structure *structures, int len) {
 int main() {
   char structureFolder[] = "structures/";
 
-  int structsLen = 0;
-  block_structure *structures =
-      LoadBlockStructures(structureFolder, &structsLen);
+  bs_list bsList;
+  bsList.len = 0;
 
-  auto ranStruct = SelectStructure(structures, structsLen);
+  bs_list *pBSList = &bsList;
+  LoadBlockStructures(structureFolder, pBSList);
+
+  auto *ranStruct = SelectStructure(pBSList);
 
   board board;
-  board.AddStructure(v2D(), ranStruct);
   char *b = board.MakeTetrisBuffer();
-
   printf("%s\n", b);
+  board.AddStructure(v2D(), *ranStruct);
+
   free(b);
 
   return 0;

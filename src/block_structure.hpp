@@ -1,10 +1,13 @@
-#include "keyvaluepair.hpp"
 #include "tile.hpp"
 #include "v2D.hpp"
+#include <algorithm>
+#include <cstddef>
+#include <cstdlib>
 #include <fstream>
 #include <iostream>
 #include <stdio.h>
 #include <string.h>
+#include <tuple>
 
 #ifndef BS_H
 #define BS_H
@@ -14,17 +17,11 @@
 #define BSWORDSIZE 128
 #define BSDATASIZE 128
 
-typedef enum { attribute, data, data_marker } bslinedef;
-
 struct block_structure {
 private:
   v2D ContainedSize;
   bool *TilesBoxes;
-
-  static keyvaluepair ParseBlockAttribute(char *line, int len);
-  static bslinedef OnLineComplete(char *b, bool *readingData, int len,
-                                  block_structure *bs);
-  void ChangePropetry(keyvaluepair *pair);
+  bool resized = false;
 
 public:
   tile_color Color;
@@ -59,13 +56,13 @@ public:
   void Resize(v2D to) {
     int area = to.X * to.Y;
     ContainedSize = to;
+    resized = true;
     TilesBoxes = static_cast<bool *>(realloc(TilesBoxes, sizeof(bool) * area));
   }
 
   v2D getSize() { return ContainedSize; }
 
-  static block_structure LoadFromPath(char *path);
-  static bslinedef GetLineType(char *line, int len);
+  static block_structure *LoadFromPath(char *path);
 
   block_structure(v2D size, bool *tileBoxes, char *name) {
     ContainedSize = size;
@@ -82,119 +79,78 @@ public:
     Name = s;
   }
 
-  ~block_structure() { free(this->TilesBoxes); }
+  ~block_structure() {
+    if (!resized) {
+      free(this->TilesBoxes);
+    }
+  }
 };
 
-inline keyvaluepair block_structure::ParseBlockAttribute(char *line, int len) {
-  bool preEqual = false;
+inline std::tuple<char *, char *> PairAttribute(char *s, int pos, size_t size) {
+  char *sb0 = static_cast<char *>(calloc(size, sizeof(char))),
+       *sb1 = static_cast<char *>(calloc(size, sizeof(char)));
 
-  char *key = static_cast<char *>(malloc(sizeof(char) * BSWORDSIZE));
-  int keyLen = 1;
+  bool swap = false;
+  int i = 0;
+  int x = 0;
 
-  char *value = static_cast<char *>(malloc(sizeof(char) * BSWORDSIZE));
-  int valueLen = 1;
-
-  for (int i = 1; i < len - 1; i++) // loop excludes square brackets
-  {
-    char c = line[i];
-    if (c == '=') {
-      preEqual = true;
+  while (s[x] != '\0') {
+    char c = s[x];
+    if (x == pos) {
+      sb0[i] = '\0';
+      swap = true;
+      x++;
+      i = 0;
       continue;
     }
 
-    if (!preEqual) {
-      key[keyLen - 1] = c;
-      keyLen++;
+    if (c == '[' || c == ']' || c == '"') {
+      x++;
+      continue;
+    }
+
+    if (swap) {
+      sb1[i] = c;
+      i++;
     } else {
-      if (c == '"') {
-        continue;
-      }
-      value[valueLen - 1] = c;
-      valueLen++;
+      sb0[i] = c;
+      i++;
     }
+    x++;
   }
 
-  key = static_cast<char *>(realloc(key, sizeof(char) * keyLen + 1));
-  key[keyLen] = '\0';
-  value = static_cast<char *>(realloc(value, sizeof(char) * valueLen + 1));
-  value[valueLen] = '\0';
+  sb1[i] = '\0';
 
-  keyvaluepair pair(key, value);
-
-  return pair;
+  return std::tuple<char *, char *>(sb0, sb1);
 }
 
-inline void block_structure::ChangePropetry(keyvaluepair *pair) {
-  if (strcmp(pair->Key, "size") == 0) {
-    const char *del = " ";
-    char *firstS = strtok(pair->Value, del), *secondS = strtok(nullptr, del);
-    int x = atoi(firstS), y = atoi(secondS);
-
-    v2D size(x, y);
-    Resize(size);
+inline void SetBSProp(block_structure *bs, char *key, char *v) {
+  if (strcmp(key, "name") == 0) {
+    int l = strlen(key) + 1;
+    auto name = strndup(v, l);
+    free(v);
+    bs->Name = name;
     return;
   }
 
-  if (strcmp(pair->Key, "color") == 0) {
-    const char *del = " , ";
-    int value = atoi(pair->Value);
-
-    Color = static_cast<tile_color>(value);
+  if (strcmp(key, "color") == 0) {
+    tile_color color = static_cast<tile_color>(atoi(v));
+    free(v);
+    bs->Color = color;
     return;
   }
 
-  if (strcmp(pair->Key, "name") == 0) {
-    Name = pair->Value;
-    return;
+  if (strcmp(key, "size") == 0) {
+    char *xS = strtok(v, " "), *yS = strtok(nullptr, " ");
+
+    int x = atoi(xS), y = atoi(yS);
+
+    bs->Resize(v2D(x, y));
+    free(v);
   }
 }
 
-inline bslinedef block_structure::OnLineComplete(char *b, bool *readingData,
-                                                 int len, block_structure *bs) {
-  bslinedef linedef = GetLineType(b, len);
-
-  switch (linedef) {
-  case bslinedef::data_marker: {
-    *readingData = true;
-    break;
-  }
-  case bslinedef::attribute: {
-    if (*readingData) {
-      break;
-    }
-
-    keyvaluepair pair = ParseBlockAttribute(b, len);
-
-    bs->ChangePropetry(&pair);
-
-    break;
-  }
-  case bslinedef::data:
-    break;
-  default: {
-    printf("Undefined line");
-    exit(2);
-    break;
-  }
-  }
-
-  return linedef;
-}
-
-inline bslinedef block_structure::GetLineType(char *line, int len) {
-  if (strcmp(line, "DATA:") == 0) {
-    return bslinedef::data_marker;
-  }
-
-  int hasBrackets = line[0] == '[' && line[len - 1] == ']';
-  if (hasBrackets) {
-    return bslinedef::attribute;
-  }
-
-  return bslinedef::data;
-}
-
-inline block_structure block_structure::LoadFromPath(char *path) {
+inline block_structure *block_structure::LoadFromPath(char *path) {
   using namespace std;
 
   ifstream f(path);
@@ -208,40 +164,58 @@ inline block_structure block_structure::LoadFromPath(char *path) {
   f.read(b, BSMAXSIZE - 1);
   b[BSMAXSIZE - 1] = '\0'; // NULL TERMINATOR
 
-  bool readingData = false;
   char lineBuffer[BSLINESIZE] = {0};
-  int pos = 0, i = 0;
 
-  bool *pRD = &readingData;
+  int cursor = 0, i = 0, equalPos = 0;
+  block_structure bs, *pBs = &bs;
 
-  block_structure bs;
-  int tilePos = 0;
-
-  // TODO - CLEAN
-  while (b[pos] != '\0') {
-    char c = b[pos];
-
+  // Attribute Parsing
+  while (b[cursor] != '\0') {
+    char c = b[cursor];
+    cursor++;
     if (c != '\n') {
       lineBuffer[i] = c;
-
-      bool isNumber = c == '0' || c == '1';
-      if (isNumber && readingData) {
-        bs.setFilled(tilePos, c == '1');
-        tilePos++;
+      if (c == '=') {
+        equalPos = i;
       }
-
       i++;
-    } else {
-      OnLineComplete(lineBuffer, pRD, i, &bs);
-      fill_n(lineBuffer, BSLINESIZE, 0);
-      i = 0;
+      continue;
     }
 
-    pos++;
+    lineBuffer[i] = '\0';
+    i = 0;
+
+    if (strcmp(lineBuffer, "DATA:") == 0) {
+      break;
+    }
+
+    tuple<char *, char *> pair = PairAttribute(lineBuffer, equalPos, 32);
+    char *key = get<0>(pair), *valueStr = get<1>(pair);
+
+    SetBSProp(pBs, key, valueStr);
+
+    fill_n(lineBuffer, sizeof(char) * BSLINESIZE, 0);
+
+    free(key);
+  }
+
+  // Block Parsing
+  i = 0;
+  while (b[cursor] != '\0') {
+    char c = b[cursor];
+    if (c != '0' && c != '1') {
+      cursor++;
+      continue;
+    }
+
+    bool full = c == '1';
+    bs.setFilled(i, full);
+
+    cursor++;
+    i++;
   }
 
   f.close();
-
-  return bs;
+  return pBs;
 }
 #endif

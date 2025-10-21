@@ -32,11 +32,8 @@ public:
 
     tile **tiles = bstruct.ToTiles();
 
-    std::cout << area << "\n";
-
     for (int i = 0; i < area; i++) {
       tile *t = tiles[i];
-      std::cout << "here\n";
       if (t == nullptr) {
         continue;
       }
