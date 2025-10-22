@@ -11,6 +11,10 @@
 #define TETRISWIDTH 8
 #define TETRISHEIGHT 10
 
+typedef struct {
+  char b[1024];
+} tetris_buffer;
+
 class board {
 private:
   v2D _BoardSize;
@@ -19,12 +23,6 @@ private:
 
 public:
   int GetIndex(v2D at);
-
-  block_structure CreateStructure(v2D at, block_structure base) {
-    block_structure bs(base);
-    bs.Position = at;
-    return bs;
-  }
 
   void AddStructure(v2D at, block_structure bstruct) {
     v2D size = bstruct.getSize();
@@ -38,8 +36,9 @@ public:
         continue;
       }
 
-      v2D pos = v2D(i % size.X + at.X, i / size.X + at.Y);
-      AddTile(at, *t);
+      int j = i % size.X + (at.Y * _BoardSize.X) + at.X;
+
+      AddTile(j, *t); // TODO - POSITION CORRECTLY
     }
 
     free(tiles);
@@ -47,21 +46,37 @@ public:
 
   tile *GetTile(v2D at);
   void AddTile(v2D at, tile t);
+  void AddTile(int i, tile t);
 
   v2D GetBoardSize();
-  char *MakeTetrisBuffer();
+  void MakeTetrisBuffer(char b[TETRISBUFFERSIZE]);
 
-  board() {
-    _BoardSize = v2D(10, 10);
-    BoardSet = static_cast<tile **>(malloc(sizeof(tile[10][10])));
+  static char ColorToChar(tile_color t_color) {
+    char c = '?';
+
+    switch (t_color) {
+    case tile_color::DOLLAR:
+      c = '$';
+    case tile_color::HASHTAG:
+      c = '#';
+    case tile_color::PERCENT:
+      c = '%';
+    }
+
+    return c;
   }
 
-  board(v2D size);
+  board() {
+    _BoardSize = v2D(TETRISWIDTH, TETRISHEIGHT);
+    BoardSet = static_cast<tile **>(
+        calloc(TETRISWIDTH * TETRISHEIGHT, sizeof(tile *)));
+  }
+
   ~board();
 };
 
 inline int board::GetIndex(v2D at) {
-  return at.X + (at.X * this->_BoardSize.Y);
+  return at.X + (at.Y * this->_BoardSize.X);
 }
 
 inline tile *board::GetTile(v2D at) {
@@ -76,10 +91,11 @@ inline void board::AddTile(v2D at, tile t) {
   BoardSet[i] = &t;
 }
 
+inline void board::AddTile(int i, tile t) { BoardSet[i] = &t; }
+
 inline v2D board::GetBoardSize() { return this->_BoardSize; }
 
-inline char *board::MakeTetrisBuffer() {
-  char *b = static_cast<char *>(malloc(sizeof(char) * TETRISBUFFERSIZE));
+inline void board::MakeTetrisBuffer(char b[TETRISBUFFERSIZE]) {
   int i = 0;
 
   for (int y = 0; y < TETRISHEIGHT + 1; y++) {
@@ -97,18 +113,32 @@ inline char *board::MakeTetrisBuffer() {
         continue;
       }
 
-      b[i] = ' ';
+      if ((x - 2) % 2 == 0) {
+        b[i] = ' ';
+        i++;
+        continue;
+      }
+
+      // Inside tetris board
+      v2D at = v2D((x - 1) / 2, y);
+      tile *t = GetTile(at);
+
+      if (t == nullptr) {
+        b[i] = ' ';
+        i++;
+        continue;
+      }
+
+      char c = board::ColorToChar(t->Color);
+
+      b[i] = c;
       i++;
     }
     b[i] = '\n';
     i++;
   }
   b[i] = '\0';
-
-  return b;
 }
-
-inline board::board(v2D position) { _BoardSize = position; }
 
 inline board::~board() { free(this->BoardSet); }
 

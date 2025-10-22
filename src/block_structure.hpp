@@ -126,7 +126,7 @@ inline std::tuple<char *, char *> PairAttribute(char *s, int pos, size_t size) {
 
 inline void SetBSProp(block_structure *bs, char *key, char *v) {
   if (strcmp(key, "name") == 0) {
-    int l = strlen(key) + 1;
+    int l = strlen(key) + 2;
     auto name = strndup(v, l);
     free(v);
     bs->Name = name;

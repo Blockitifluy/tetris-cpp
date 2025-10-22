@@ -52,6 +52,7 @@ void LoadBlockStructures(char *dirPath, bs_list *bsList) {
 block_structure *SelectStructure(bs_list *structures) {
   srand(time(0));
 
+  printf("%i\n", structures->len);
   int i = rand() % structures->len;
 
   auto bstruct = structures->list[i];
@@ -69,13 +70,14 @@ int main() {
   LoadBlockStructures(structureFolder, pBSList);
 
   auto *ranStruct = SelectStructure(pBSList);
+  printf("spawning block_structure %s\n", ranStruct->Name);
 
   board board;
-  char *b = board.MakeTetrisBuffer();
-  printf("%s\n", b);
-  board.AddStructure(v2D(), *ranStruct);
 
-  free(b);
+  char b[TETRISBUFFERSIZE] = {0};
+  board.AddStructure(v2D(0, 1), *ranStruct);
+  board.MakeTetrisBuffer(b);
+  std::cout << b << "\n";
 
   return 0;
 }
