@@ -1,5 +1,5 @@
-#include "tile.hpp"
-#include "v2D.hpp"
+#include "../v2D.cpp"
+#include "tile.cpp"
 #include <algorithm>
 #include <cstddef>
 #include <cstdlib>

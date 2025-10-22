@@ -3,9 +3,9 @@
 #include <dirent.h>
 #include <sys/types.h>
 
-#include "block_structure.hpp"
-#include "board.hpp"
-#include "v2D.hpp"
+#include "board/block_structure.cpp"
+#include "board/board.cpp"
+#include "v2D.cpp"
 
 char *add_string(char *str1, char *str2) {
   char *new_str = static_cast<char *>(malloc(strlen(str1) + strlen(str2) + 1));

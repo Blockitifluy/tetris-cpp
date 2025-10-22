@@ -1,6 +1,6 @@
-#include "block_structure.hpp"
-#include "tile.hpp"
-#include "v2D.hpp"
+#include "../v2D.cpp"
+#include "block_structure.cpp"
+#include "tile.cpp"
 #include <cstdlib>
 #include <cstring>
 
