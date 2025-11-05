@@ -36,7 +36,9 @@ public:
         continue;
       }
 
-      int j = i % size.X + (at.Y * _BoardSize.X) + at.X;
+      int j = (i % size.X) + (i / size.X) + at.X + (at.Y * _BoardSize.X);
+
+      printf("j: %i\n", j);
 
       AddTile(j, *t); // TODO - POSITION CORRECTLY
     }
@@ -62,6 +64,8 @@ public:
     case tile_color::PERCENT:
       c = '%';
     }
+
+    printf("%i\n", t_color);
 
     return c;
   }

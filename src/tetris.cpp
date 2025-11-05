@@ -75,7 +75,7 @@ int main() {
   board board;
 
   char b[TETRISBUFFERSIZE] = {0};
-  board.AddStructure(v2D(0, 1), *ranStruct);
+  board.AddStructure(v2D(5, 0), *ranStruct);
   board.MakeTetrisBuffer(b);
   std::cout << b << "\n";
 

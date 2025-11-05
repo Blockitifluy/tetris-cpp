@@ -12,7 +12,7 @@
 #ifndef BS_H
 #define BS_H
 
-#define BSMAXSIZE 1025
+#define BSMAXSIZE 1024
 #define BSLINESIZE 256
 #define BSWORDSIZE 128
 #define BSDATASIZE 128
@@ -200,8 +200,9 @@ inline block_structure *block_structure::LoadFromPath(char *path) {
   }
 
   // Block Parsing
+  int area = bs.ContainedSize.X * bs.ContainedSize.Y;
   i = 0;
-  while (b[cursor] != '\0') {
+  while (b[cursor] != '\0' && area > i) {
     char c = b[cursor];
     if (c != '0' && c != '1') {
       cursor++;

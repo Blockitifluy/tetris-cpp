@@ -1,3 +1,5 @@
 .vscode
 tetris
 build/*
+.cache
+.temp
