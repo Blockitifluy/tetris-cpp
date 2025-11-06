@@ -24,13 +24,13 @@ private:
   bool resized = false;
 
 public:
-  tile_color Color;
+  tile Color;
   v2D Position;
   char *Name;
 
-  tile **ToTiles() {
+  tile *ToTiles() {
     int area = ContainedSize.X * ContainedSize.Y;
-    tile **tiles = static_cast<tile **>(
+    tile *tiles = static_cast<tile *>(
         malloc(sizeof(tile[ContainedSize.X][ContainedSize.Y])));
 
     for (int i = 0; i < area; i++) {
@@ -38,9 +38,9 @@ public:
 
       if (filled) {
         tile t = tile(Color);
-        tiles[i] = &t;
+        tiles[i] = t;
       } else {
-        tiles[i] = nullptr;
+        tiles[i] = tile(tile_color::NONE);
       }
     }
 
