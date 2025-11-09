@@ -19,7 +19,7 @@ typedef struct {
 class board {
 private:
   v2D _BoardSize;
-  tile Bitmap[TETRISBUFFERSIZE];
+  tile_color Bitmap[TETRISBUFFERSIZE] = {tile_color::NONE};
 
 public:
   int GetIndex(v2D at) { return at.X * _BoardSize.Y + at.Y; }
@@ -28,27 +28,27 @@ public:
     v2D size = bstruct.getSize();
     int area = size.X * size.Y;
 
-    tile *tiles = bstruct.ToTiles();
+    tile_color *tiles = bstruct.ToTiles();
 
     for (int i = 0; i < area; i++) {
-      tile t = tiles[i];
+      tile_color t = tiles[i];
 
       int globalX = (i % size.X) + at.X, globalY = (i / size.Y) + at.Y;
 
       int n = globalX + (globalY * _BoardSize.X);
 
-      SetTile(t.Color, n); // TODO - POSITION CORRECTLY
+      SetTile(t, n);
     }
 
     free(tiles);
   }
 
   void SetTile(tile_color tileColor, int n) {
-    tile t = tile(tileColor);
+    tile_color t = tileColor;
     Bitmap[n] = t;
   }
 
-  tile_color GetTile(int n) { return Bitmap[n].Color; }
+  tile_color GetTile(int n) { return Bitmap[n]; }
 
   v2D GetBoardSize() { return _BoardSize; }
 
@@ -85,20 +85,17 @@ inline void board::MakeTetrisBuffer(char b[TETRISBUFFERSIZE]) {
     for (int x = 0; x < TETRISWIDTH * 2 + 2; x++) {
       bool xInBorder = x == 0 || x == TETRISWIDTH * 2 + 1;
       if (xInBorder) {
-        b[i] = '|';
-        i++;
+        b[i++] = '|';
         continue;
       }
 
       if (y == TETRISHEIGHT) {
-        b[i] = '-';
-        i++;
+        b[i++] = '-';
         continue;
       }
 
       if ((x - 2) % 2 == 0) {
-        b[i] = ' ';
-        i++;
+        b[i++] = ' ';
         continue;
       }
 
@@ -108,8 +105,7 @@ inline void board::MakeTetrisBuffer(char b[TETRISBUFFERSIZE]) {
       char c = board::ColorToChar(t);
       // printf("j = %i c = %c\n", j, c);
 
-      b[i] = c;
-      i++;
+      b[i++] = c;
       j++;
     }
     b[i++] = '\n';

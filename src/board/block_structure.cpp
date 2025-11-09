@@ -24,23 +24,23 @@ private:
   bool resized = false;
 
 public:
-  tile Color;
+  tile_color Color;
   v2D Position;
   char *Name;
 
-  tile *ToTiles() {
+  tile_color *ToTiles() {
     int area = ContainedSize.X * ContainedSize.Y;
-    tile *tiles = static_cast<tile *>(
-        malloc(sizeof(tile[ContainedSize.X][ContainedSize.Y])));
+    tile_color *tiles = static_cast<tile_color *>(
+        malloc(sizeof(tile_color[ContainedSize.X][ContainedSize.Y])));
 
     for (int i = 0; i < area; i++) {
       bool filled = TilesBoxes[i];
 
       if (filled) {
-        tile t = tile(Color);
+        tile_color t = Color;
         tiles[i] = t;
       } else {
-        tiles[i] = tile(tile_color::NONE);
+        tiles[i] = tile_color::NONE;
       }
     }
 
@@ -62,7 +62,7 @@ public:
 
   v2D getSize() { return ContainedSize; }
 
-  static block_structure *LoadFromPath(char *path);
+  static block_structure LoadFromPath(char *path);
 
   block_structure(v2D size, bool *tileBoxes, char *name) {
     ContainedSize = size;
@@ -77,12 +77,6 @@ public:
 
     char s[] = "structure";
     Name = s;
-  }
-
-  ~block_structure() {
-    if (!resized) {
-      free(this->TilesBoxes);
-    }
   }
 };
 
@@ -150,7 +144,7 @@ inline void SetBSProp(block_structure *bs, char *key, char *v) {
   }
 }
 
-inline block_structure *block_structure::LoadFromPath(char *path) {
+inline block_structure block_structure::LoadFromPath(char *path) {
   using namespace std;
 
   ifstream f(path);
@@ -167,7 +161,7 @@ inline block_structure *block_structure::LoadFromPath(char *path) {
   char lineBuffer[BSLINESIZE] = {0};
 
   int cursor = 0, i = 0, equalPos = 0;
-  block_structure bs, *pBs = &bs;
+  block_structure bs;
 
   // Attribute Parsing
   while (b[cursor] != '\0') {
@@ -192,7 +186,7 @@ inline block_structure *block_structure::LoadFromPath(char *path) {
     tuple<char *, char *> pair = PairAttribute(lineBuffer, equalPos, 32);
     char *key = get<0>(pair), *valueStr = get<1>(pair);
 
-    SetBSProp(pBs, key, valueStr);
+    SetBSProp(&bs, key, valueStr);
 
     fill_n(lineBuffer, sizeof(char) * BSLINESIZE, 0);
 
@@ -217,6 +211,6 @@ inline block_structure *block_structure::LoadFromPath(char *path) {
   }
 
   f.close();
-  return pBs;
+  return bs;
 }
 #endif
